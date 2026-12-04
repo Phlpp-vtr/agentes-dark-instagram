@@ -568,7 +568,7 @@ def gerar_roteiro_template(tema: str) -> dict:
     legenda = (f"{gancho}\n\n✅ Escolha uma ação mínima\n✅ Cumpra sem negociar\n✅ Repita por 30 dias\n\n"
                f"💾 Salve para lembrar e comente \"EU VOU\" 👇\n\n" + " ".join(tags))
     return {"id": datetime.now().strftime("%Y%m%d%H%M%S"), "nicho": nicho,
-            "titulo_interno": tema[:60].capitalize(), "gancho_tela": gancho.upper()[:40],
+            "titulo_interno": tema[:60].capitalize(), "gancho_tela": " ".join(f"NINGUÉM CONTA ISSO: {tema}".upper().split()[:5]),
             "texto_narracao_elevenlabs": narr[:LIMITE_NARRACAO],
             "prompt_video_ia_en": [prompt_dark(f"Scene {i + 1}: {c}") for i, c in enumerate(cenas)],
             "legenda_instagram": legenda, "hashtags": tags, "status": "pendente", "origem": "template"}
