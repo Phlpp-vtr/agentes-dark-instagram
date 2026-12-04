@@ -1,0 +1,23 @@
+{
+  "id": "002",
+  "nicho": "fitness",
+  "titulo_interno": "Treino de 20 minutos em casa",
+  "gancho_tela": "SEM ACADEMIA, SEM DESCULPA",
+  "texto_narracao_elevenlabs": "Você não precisa de academia. Precisa de vinte minutos e coragem. Faça quatro rodadas, sem pausa entre os exercícios. Quarenta segundos de agachamento. Quarenta de flexão. Quarenta de afundo alternado. Quarenta de prancha. Descanse um minuto e repita. Parece simples até a terceira rodada. É aí que o corpo muda de verdade. Treino curto e intenso vence treino longo que nunca acontece. Marque alguém que precisa dessa desculpa a menos e comece agora.",
+  "prompt_video_ia_en": [
+    "Scene 1: Dark living room with a single spotlight, athlete performing slow-motion bodyweight squats, sweat particles in the light. Style: Dark Aesthetic, low-lighting, cinematic, slow-motion, moody, high contrast.",
+    "Scene 2: Close-up of hands on the floor during push-ups, veins visible, deep shadows, cinematic. Style: Dark Aesthetic, low-lighting, cinematic, slow-motion, moody, high contrast.",
+    "Scene 3: Side profile of lunges, smoke in the air, rim lighting, high contrast. Style: Dark Aesthetic, low-lighting, cinematic, slow-motion, moody, high contrast.",
+    "Scene 4: Plank hold close-up of face, sweat falling in slow motion, moody. Style: Dark Aesthetic, low-lighting, cinematic, slow-motion, moody, high contrast."
+  ],
+  "legenda_instagram": "Treino de 20 minutos, sem equipamento 🔥\n\n⏱️ 4 rodadas, 40s cada, 1 min de descanso:\n• Agachamento\n• Flexão\n• Afundo alternado\n• Prancha\n\nMarque quem precisa treinar com você 👇",
+  "hashtags": [
+    "#treinoemcasa",
+    "#fitness",
+    "#semacademia",
+    "#hiit",
+    "#saude",
+    "#reels"
+  ],
+  "status": "pendente"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "003",
+  "nicho": "culinaria",
+  "titulo_interno": "Panqueca de banana e aveia",
+  "gancho_tela": "CAFÉ FIT EM 3 INGREDIENTES",
+  "texto_narracao_elevenlabs": "Três ingredientes. Cinco minutos. Zero farinha branca. Amasse uma banana madura. Misture dois ovos e meia xícara de aveia. Bata tudo. Leve à frigideira antiaderente em fogo baixo, e vire quando as bordas soltarem. Fica fofa, doce na medida e cheia de energia para o treino. Finalize com canela. Essa é a receita que salva a sua manhã corrida. Salve para fazer amanhã.",
+  "prompt_video_ia_en": [
+    "Scene 1: Dark kitchen, overhead shot of a ripe banana being mashed in a black bowl, moody warm light. Style: Dark Aesthetic, low-lighting, cinematic, slow-motion, moody, high contrast.",
+    "Scene 2: Slow-motion eggs cracking into the bowl, high contrast, cinematic. Style: Dark Aesthetic, low-lighting, cinematic, slow-motion, moody, high contrast.",
+    "Scene 3: Pancake batter sizzling in a black pan, steam rising, low-key lighting. Style: Dark Aesthetic, low-lighting, cinematic, slow-motion, moody, high contrast.",
+    "Scene 4: Stack of golden pancakes with cinnamon dust falling in slow motion, dark background. Style: Dark Aesthetic, low-lighting, cinematic, slow-motion, moody, high contrast."
+  ],
+  "legenda_instagram": "Panqueca fit de 3 ingredientes 🥞\n\n🛒 Ingredientes:\n• 1 banana madura\n• 2 ovos\n• ½ xícara de aveia\n• Canela a gosto\n\n👩‍🍳 Amasse, misture, frigideira em fogo baixo.\n\nSalve a receita 💾",
+  "hashtags": [
+    "#receitafit",
+    "#panquecafit",
+    "#culinariasaudavel",
+    "#cafedamanha",
+    "#fitness",
+    "#reels"
+  ],
+  "status": "pendente"
+}

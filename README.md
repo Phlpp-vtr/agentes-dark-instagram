@@ -18,4 +18,8 @@ npm i -g @railway/cli
 ou pelo script oficial (veja docs.railway.com/guides/cli). Depois: `railway login` e `railway link`.
 
 ## Variáveis
-`ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, `RAILWAY_TOKEN` (veja `.env.example`). Nunca commite o `.env`.
+`ELEVENLABS_API_KEY`, `RAILWAY_TOKEN` (veja `.env.example`). Nunca commite o `.env`.
+
+## Roteiros (sem API paga)
+Os roteiros **não são gerados por API**. Ficam em `roteiros/*.json` (escritos pelo Claude no projeto) e a esteira só lê esses arquivos. Campos: `id`, `nicho`, `titulo_interno`, `gancho_tela`, `texto_narracao_elevenlabs` (≤ 800 caracteres, para caber no plano grátis da ElevenLabs), `prompt_video_ia_en`, `legenda_instagram`, `hashtags`, `status`.
+Para novos lotes, peça no projeto e novos arquivos entram nesta pasta.

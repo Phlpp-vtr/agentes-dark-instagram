@@ -1,0 +1,23 @@
+{
+  "id": "005",
+  "nicho": "fitness",
+  "titulo_interno": "Erro no agachamento",
+  "gancho_tela": "VOCÊ AGACHA ERRADO",
+  "texto_narracao_elevenlabs": "Você provavelmente agacha errado. Três erros comuns. Um: joelhos colapsando para dentro. Empurre os joelhos para fora, na direção dos pés. Dois: calcanhar saindo do chão. Mantenha o peso no meio do pé. Três: coluna arredondada. Peito aberto, olhar à frente. Corrija esses três pontos e o exercício rende mais, e o joelho agradece. Salve e revise na próxima perna.",
+  "prompt_video_ia_en": [
+    "Scene 1: Dark gym, side-view slow-motion of a perfect barbell squat, spotlight, cinematic high contrast. Style: Dark Aesthetic, low-lighting, cinematic, slow-motion, moody, high contrast.",
+    "Scene 2: Close-up of knees collapsing inward in a bad squat, red-tinted light, moody. Style: Dark Aesthetic, low-lighting, cinematic, slow-motion, moody, high contrast.",
+    "Scene 3: Close-up of heels lifting off the floor, shadows, dramatic. Style: Dark Aesthetic, low-lighting, cinematic, slow-motion, moody, high contrast.",
+    "Scene 4: Athlete finishing a clean rep with chest up, rim light, slow-motion. Style: Dark Aesthetic, low-lighting, cinematic, slow-motion, moody, high contrast."
+  ],
+  "legenda_instagram": "3 erros no agachamento 🦵\n\n❌ Joelhos para dentro\n❌ Calcanhar saindo do chão\n❌ Coluna arredondada\n\n✅ Joelhos para fora, peso no meio do pé, peito aberto.\n\nSalve e revise no próximo treino 💾",
+  "hashtags": [
+    "#agachamento",
+    "#treinodeperna",
+    "#fitness",
+    "#musculacao",
+    "#dicasdetreino",
+    "#reels"
+  ],
+  "status": "pendente"
+}
