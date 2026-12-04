@@ -494,6 +494,253 @@ def ig_audit(entrada: str | None = None) -> dict:
             "repetir": [p.get("id") for p in rank[:corte]], "parar": [p.get("id") for p in rank[-corte:]],
             "relatorio": f"Repita o formato dos {corte} melhores (maior compartilhamento/salvos por alcance); pare os {corte} piores."}
 
+# --------------------------------------------------------------------------- /ig-reel + VOZ (ElevenLabs)
+
+import logging
+import time
+from datetime import datetime
+
+log = logging.getLogger("sistema_agentes")
+MIDIA_DIR = BASE_DIR / "midia_gerada"
+AUDIO_DIR = MIDIA_DIR / "audio"
+ROTEIROS_GERADOS_DIR = MIDIA_DIR / "roteiros"
+USO_FILE = MIDIA_DIR / "uso_elevenlabs.json"
+LIMITE_MENSAL_CHARS = 10_000   # plano gratuito ElevenLabs
+MARGEM_SEGURANCA = 500
+LIMITE_NARRACAO = 800
+VOICE_ID_PADRAO = "pNInz6obpgDQGcFmaJgB"
+ELEVEN_URL = "https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
+ANTHROPIC_MODEL = "claude-sonnet-5-5"
+
+
+class LimiteExcedido(Exception):
+    pass
+
+
+def _carregar_env() -> None:
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(BASE_DIR / ".env")
+    except ImportError:
+        pass
+
+
+def _nicho_do_tema(tema: str) -> str:
+    t = tema.lower()
+    if re.search(r"receita|comida|marmita|dieta|prote[ií]na|caf[eé]|refei", t):
+        return "culinaria"
+    if re.search(r"treino|muscul|academia|corpo|emagre|hipertrofia|cardio", t):
+        return "fitness"
+    return "motivacao"
+
+
+CENAS_POR_NICHO = {
+    "motivacao": ["Extreme close-up of an alarm clock in a dark bedroom, cold blue light, slow-motion hand turning it off.",
+                  "Silhouette of a man tying sneakers at dawn, rim light, moody.",
+                  "Slow-motion wide shot of him running on an empty foggy street, streetlights glowing.",
+                  "Close-up of sweat dripping onto concrete, dramatic backlight."],
+    "fitness": ["Extreme close-up of chalked hands gripping a barbell in a dim gym, single overhead light.",
+                "Slow-motion heavy deadlift, dust floating in a shaft of light, high contrast.",
+                "Silhouette of an athlete doing pull-ups against a dark window, rim light.",
+                "Close-up of a face breathing hard, sweat dripping, moody shadows."],
+    "culinaria": ["Top-down shot of grilled chicken and vegetables on a black slate board, steam rising, low key light.",
+                  "Slow-motion close-up of olive oil drizzling over a salad, dark background, single spotlight.",
+                  "Hands slicing an avocado on a dark wooden table, moody side lighting.",
+                  "Meal prep containers lined up on a dark counter, cinematic shallow depth of field."],
+}
+
+
+def gerar_roteiro_template(tema: str) -> dict:
+    """Roteiro por template (padrão, sem custo). Estrutura: gancho, quebra de padrão, lição, CTA."""
+    tema = tema.strip().rstrip(".!?")
+    nicho = _nicho_do_tema(tema)
+    gancho = f"Ninguém te conta isso sobre {tema}."
+    narr = (f"{gancho} Todo mundo repete o mesmo erro e espera um resultado diferente. "
+            f"Mas {tema} não é sobre motivação, é sobre repetição. "
+            "Pare de esperar o momento perfeito. Comece pequeno, comece hoje, e faça de novo amanhã. "
+            "O primeiro passo é simples: escolha uma ação mínima e cumpra sem negociar. "
+            "Depois aumente um pouco a cada semana. Em trinta dias, você não reconhece o espelho. "
+            "Salve esse vídeo e comece agora.")
+    cenas = CENAS_POR_NICHO[nicho]
+    tags = {"motivacao": ["#motivacao", "#disciplina", "#mentalidade", "#foco", "#reels"],
+            "fitness": ["#treino", "#fitness", "#hipertrofia", "#disciplina", "#reels"],
+            "culinaria": ["#receitafit", "#comidasaudavel", "#marmita", "#emagrecimento", "#reels"]}[nicho]
+    legenda = (f"{gancho}\n\n✅ Escolha uma ação mínima\n✅ Cumpra sem negociar\n✅ Repita por 30 dias\n\n"
+               f"💾 Salve para lembrar e comente \"EU VOU\" 👇\n\n" + " ".join(tags))
+    return {"id": datetime.now().strftime("%Y%m%d%H%M%S"), "nicho": nicho,
+            "titulo_interno": tema[:60].capitalize(), "gancho_tela": gancho.upper()[:40],
+            "texto_narracao_elevenlabs": narr[:LIMITE_NARRACAO],
+            "prompt_video_ia_en": [prompt_dark(f"Scene {i + 1}: {c}") for i, c in enumerate(cenas)],
+            "legenda_instagram": legenda, "hashtags": tags, "status": "pendente", "origem": "template"}
+
+
+def gerar_roteiro_anthropic(tema: str, api_key: str, session=None) -> dict:
+    """OPCIONAL: só usado se ANTHROPIC_API_KEY existir (gera custo). Cai no template em caso de erro."""
+    import requests
+    session = session or requests
+    instr = ("Crie um roteiro de Reels (30 a 45s) em pt-BR, tom motivacional, sobre o tema dado. Responda SOMENTE JSON com as chaves: "
+             "titulo_interno, gancho_tela (max 5 palavras), texto_narracao_elevenlabs (max 800 caracteres, sem marcações), "
+             "prompt_video_ia_en (lista de 4 cenas EM INGLÊS, cada uma terminando com 'Style: " + ESTILO_DARK + ".'), "
+             "legenda_instagram (pt-BR, bullets e hashtags).")
+    r = session.post("https://api.anthropic.com/v1/messages", timeout=60,
+                     headers={"x-api-key": api_key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+                     json={"model": ANTHROPIC_MODEL, "max_tokens": 1500, "system": instr,
+                           "messages": [{"role": "user", "content": f"Tema: {tema}"}]})
+    if r.status_code != 200:
+        raise RuntimeError(f"Anthropic HTTP {r.status_code}: {r.text[:200]}")
+    txt = r.json()["content"][0]["text"]
+    dados = json.loads(txt[txt.index("{"): txt.rindex("}") + 1])
+    base = gerar_roteiro_template(tema)
+    base.update({k: dados[k] for k in ("titulo_interno", "gancho_tela", "texto_narracao_elevenlabs",
+                                       "prompt_video_ia_en", "legenda_instagram") if k in dados})
+    base["origem"] = "anthropic"
+    return base
+
+
+def gerar_roteiro(tema: str, usar_api: bool = True) -> dict:
+    key = os.getenv("ANTHROPIC_API_KEY")
+    if usar_api and key:
+        try:
+            return gerar_roteiro_anthropic(tema, key)
+        except Exception as e:
+            log.warning("API Anthropic falhou (%s); usando template.", e)
+    return gerar_roteiro_template(tema)
+
+
+def _uso_mes() -> dict:
+    mes = datetime.now().strftime("%Y-%m")
+    try:
+        d = json.loads(USO_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        d = {}
+    return {"mes": mes, "chars": d.get("chars", 0) if d.get("mes") == mes else 0}
+
+
+def validar_limite_caracteres(texto: str) -> dict:
+    """Contador simples: soma o uso do mês + este texto; levanta LimiteExcedido se passar do limite seguro."""
+    uso = _uso_mes()
+    novo = uso["chars"] + len(texto)
+    teto = LIMITE_MENSAL_CHARS - MARGEM_SEGURANCA
+    if len(texto) > LIMITE_NARRACAO:
+        raise LimiteExcedido(f"Narração com {len(texto)} caracteres passa de {LIMITE_NARRACAO}.")
+    if novo > teto:
+        raise LimiteExcedido(f"Uso do mês {uso['chars']} + {len(texto)} = {novo} passa do teto seguro de {teto} "
+                             f"(plano grátis {LIMITE_MENSAL_CHARS}).")
+    return {"usado": uso["chars"], "este_texto": len(texto), "total_apos": novo, "restante": teto - novo}
+
+
+def registrar_uso(n: int) -> None:
+    uso = _uso_mes()
+    MIDIA_DIR.mkdir(parents=True, exist_ok=True)
+    USO_FILE.write_text(json.dumps({"mes": uso["mes"], "chars": uso["chars"] + n}), encoding="utf-8")
+
+
+def sintetizar_voz(texto: str, api_key: str, voice_id: str, session=None, tentativas: int = 3) -> bytes:
+    import requests
+    session = session or requests
+    ultimo = None
+    for t in range(1, tentativas + 1):
+        try:
+            r = session.post(ELEVEN_URL.format(voice_id=voice_id), timeout=60,
+                             headers={"xi-api-key": api_key, "Accept": "audio/mpeg", "Content-Type": "application/json"},
+                             json={"text": texto, "model_id": "eleven_multilingual_v2",
+                                   "voice_settings": {"stability": 0.5, "similarity_boost": 0.75}})
+            if r.status_code == 200:
+                return r.content
+            if r.status_code in (401, 403, 422):
+                raise RuntimeError(f"ElevenLabs HTTP {r.status_code}: {r.text[:200]}")
+            ultimo = f"HTTP {r.status_code}: {r.text[:200]}"
+        except requests.RequestException as e:
+            ultimo = f"conexão: {e}"
+        log.warning("ElevenLabs tentativa %d/%d falhou: %s", t, tentativas, ultimo)
+        time.sleep(2 ** t)
+    raise RuntimeError(f"ElevenLabs falhou após {tentativas} tentativas: {ultimo}")
+
+
+def reel_com_voz(tema: str, usar_api: bool = True, gerar_audio: bool = True, session=None) -> dict:
+    """Fluxo completo: tema -> roteiro -> valida limite -> áudio ElevenLabs -> salva mp3 + json."""
+    _carregar_env()
+    rot = gerar_roteiro(tema, usar_api)
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    ROTEIROS_GERADOS_DIR.mkdir(parents=True, exist_ok=True)
+    json_path = ROTEIROS_GERADOS_DIR / f"reels_{ts}.json"
+    resultado = {"roteiro": rot, "roteiro_json": str(json_path), "audio": None, "erro_audio": None}
+    if gerar_audio:
+        try:
+            resultado["contador"] = validar_limite_caracteres(rot["texto_narracao_elevenlabs"])
+            key = os.getenv("ELEVENLABS_API_KEY")
+            if not key:
+                raise RuntimeError("ELEVENLABS_API_KEY não definida no .env")
+            mp3 = sintetizar_voz(rot["texto_narracao_elevenlabs"], key,
+                                 os.getenv("ELEVENLABS_VOICE_ID") or VOICE_ID_PADRAO, session)
+            AUDIO_DIR.mkdir(parents=True, exist_ok=True)
+            (AUDIO_DIR / f"reels_{ts}.mp3").write_bytes(mp3)
+            registrar_uso(len(rot["texto_narracao_elevenlabs"]))
+            resultado["audio"] = str(AUDIO_DIR / f"reels_{ts}.mp3")
+        except (LimiteExcedido, RuntimeError) as e:
+            resultado["erro_audio"] = str(e)
+    json_path.write_text(json.dumps({**rot, "audio": resultado["audio"]}, ensure_ascii=False, indent=2), encoding="utf-8")
+    return resultado
+
+
+# --------------------------------------------------------------------------- MENU INTERATIVO
+
+MENU = """===================================================
+   🤖 AGÊNCIAS DE IA - CONTROLE DE SOCIAL MEDIA 🤖
+===================================================
+[/ig-viral]     - Analisar Virais       [/ig-plan]   - Calendário Semanal
+[/ig-reel]      - Criar Roteiro + ÁUDIO [/ig-human]  - Humanizar Texto
+[/ig-caption]   - Criar Legenda         [/ig-comment]- Gerar Comentários
+[/ig-carousel]  - Criar Carrossel       [/ig-reply]  - Responder Posts
+[/ig-story]     - Planejar Stories      [/ig-dm]     - Fluxo de Direct
+[/ig-profile]   - Otimizar Perfil       [/ig-repurpose]- Reaproveitar Post
+[/ig-audit]     - Auditoria de Dados
+==================================================="""
+
+
+def _perguntar(msg: str, entrada=input) -> str:
+    return entrada(msg).strip()
+
+
+def menu_interativo(entrada=input, saida=print) -> int:
+    saida(MENU)
+    while True:
+        try:
+            cmd = _perguntar("Digite o comando desejado (ou 'sair'): ", entrada)
+        except (EOFError, KeyboardInterrupt):
+            saida()
+            return 0
+        if cmd.lower() in ("sair", "exit", "q"):
+            return 0
+        nome = cmd.lstrip("/").lower()
+        if nome not in AGENTES:
+            saida(f"Comando inválido: {cmd}")
+            continue
+        try:
+            if nome == "ig-reel":
+                tema = _perguntar("Tema do vídeo: ", entrada)
+                if not tema:
+                    saida("Tema vazio.")
+                    continue
+                res = reel_com_voz(tema)
+                saida(json.dumps(res["roteiro"], ensure_ascii=False, indent=2))
+                saida(f"Roteiro salvo: {res['roteiro_json']}")
+                saida(f"Áudio: {res['audio']}" if res["audio"] else f"Áudio NÃO gerado: {res['erro_audio']}")
+                continue
+            id_ = entrada_arq = texto = None
+            if nome in ("ig-caption", "ig-carousel", "ig-story", "ig-dm"):
+                id_ = _perguntar("Id do roteiro (ex.: 001): ", entrada) or None
+            elif nome == "ig-human":
+                texto = _perguntar("Cole o texto: ", entrada)
+            elif nome in ("ig-viral", "ig-comment", "ig-reply", "ig-profile", "ig-audit", "ig-repurpose"):
+                entrada_arq = _perguntar("Arquivo de entrada (JSON/CSV/TXT, vazio = exemplo): ", entrada) or None
+            saida(json.dumps(executar(nome, id_, entrada_arq, texto), ensure_ascii=False, indent=2))
+        except SystemExit as e:
+            saida(f"Erro: {e}")
+        except Exception as e:  # o menu não deve cair por erro de um agente
+            saida(f"Erro inesperado: {e}")
+
+
 # --------------------------------------------------------------------------- CLI
 
 AGENTES = {
@@ -533,7 +780,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--texto", help="texto direto (ig-human, ig-repurpose)")
     ap.add_argument("--saida", help="salva o resultado em JSON")
     ap.add_argument("--lista", action="store_true", help="lista os 13 atalhos")
+    ap.add_argument("--tema", help="ig-reel: gera roteiro novo + áudio ElevenLabs")
+    ap.add_argument("--sem-audio", action="store_true", help="ig-reel --tema: não chama a ElevenLabs")
+    ap.add_argument("--sem-api", action="store_true", help="ig-reel --tema: ignora ANTHROPIC_API_KEY")
     a = ap.parse_args(argv)
+    if not a.comando and not a.lista:
+        return menu_interativo()
+    if a.tema and a.comando and a.comando.lstrip("/") == "ig-reel":
+        res = reel_com_voz(a.tema, usar_api=not a.sem_api, gerar_audio=not a.sem_audio)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 1 if res["erro_audio"] else 0
     if a.lista or not a.comando:
         for k, (nome, _) in AGENTES.items():
             print(f"/{k:<14} {nome}")

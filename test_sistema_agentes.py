@@ -67,3 +67,59 @@ def test_repurpose_dm_comment():
     assert len(r["reels"]) == 7 and r["carrosseis"]
     assert len(sa.ig_dm("001")["fluxo"]) == 5
     assert sa.ig_comment()["comentarios"]
+
+
+class _Resp:
+    def __init__(self, code, content=b"MP3"):
+        self.status_code, self.content, self.text = code, content, "x"
+
+
+class _Sess:
+    def __init__(self, code=200):
+        self.code = code
+
+    def post(self, *a, **k):
+        return _Resp(self.code)
+
+
+@pytest.fixture
+def midia(tmp_path, monkeypatch):
+    monkeypatch.setattr(sa, "MIDIA_DIR", tmp_path)
+    monkeypatch.setattr(sa, "AUDIO_DIR", tmp_path / "audio")
+    monkeypatch.setattr(sa, "ROTEIROS_GERADOS_DIR", tmp_path / "roteiros")
+    monkeypatch.setattr(sa, "USO_FILE", tmp_path / "uso.json")
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "k")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    return tmp_path
+
+
+def test_template_roteiro():
+    r = sa.gerar_roteiro_template("treino de perna")
+    assert len(r["texto_narracao_elevenlabs"]) <= 800 and "Dark Aesthetic" in r["prompt_video_ia_en"][0]
+
+
+def test_reel_com_voz_salva_arquivos(midia):
+    res = sa.reel_com_voz("disciplina", session=_Sess())
+    assert res["audio"] and (midia / "audio").glob("reels_*.mp3")
+    assert list((midia / "roteiros").glob("reels_*.json"))
+    assert sa._uso_mes()["chars"] > 0
+
+
+def test_limite_bloqueia(midia):
+    sa.registrar_uso(9_800)
+    res = sa.reel_com_voz("disciplina", session=_Sess())
+    assert res["audio"] is None and "teto" in res["erro_audio"]
+
+
+def test_erro_api_nao_derruba(midia, monkeypatch):
+    monkeypatch.setattr(sa.time, "sleep", lambda s: None)
+    res = sa.reel_com_voz("x", session=_Sess(500))
+    assert res["audio"] is None and "falhou" in res["erro_audio"]
+
+
+def test_menu(midia, monkeypatch, capsys):
+    monkeypatch.setattr(sa, "sintetizar_voz", lambda *a, **k: b"MP3")
+    resp = iter(["/ig-reel", "foco", "/ig-plan", "xyz", "sair"])
+    saida = []
+    assert sa.menu_interativo(lambda m: next(resp), saida.append) == 0
+    assert "Comando inválido" in "\n".join(saida) and "ig-viral" in saida[0]
